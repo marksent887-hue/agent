@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefonagent</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --grund: #eef0f2; --flaeche: #fff; --schrift: #171c26; --leise: #596273; --linie: #d8dce3;
+    --du: #33415c; --agent: #ffc400; --rot: #c0291d; --hinweis: #fff3c4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --grund: #12151b; --flaeche: #1b2029; --schrift: #edf0f5; --leise: #a0a9b9; --linie: #323a48;
+      --du: #9db0d3; --rot: #e0584b; --hinweis: #3a3212; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--grund); color: var(--schrift); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1160px; margin: 0 auto; padding: 24px 20px 64px; display: grid; gap: 24px; align-items: start; }
+  @media (min-width: 940px) {
+    main { grid-template-columns: 420px minmax(0, 1fr); padding-top: 40px; }
+    .telefon { position: sticky; top: 24px; }
+  }
+  section { background: var(--flaeche); border-radius: 10px; padding: 24px; }
+  .listen { display: grid; gap: 24px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .leise { color: var(--leise); font-size: 14px; }
+  button { font: inherit; color: inherit; border: 1px solid var(--linie); background: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--leise); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--agent); outline-offset: 2px; }
+  #anrufen { width: 100%; margin: 16px 0 12px; padding: 16px; font-size: 18px; font-weight: 600; border: 0; border-radius: 8px;
+    background: var(--schrift); color: var(--flaeche); }
+  #anrufen.laeuft { background: var(--rot); color: #fff; }
+  label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--leise); }
+  label input { margin: 3px 0 0; }
+  #status { margin: 16px 0 0; font-variant-numeric: tabular-nums; }
+  #status:empty { display: none; }
+  .spuren { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; font-size: 13px; color: var(--leise); margin-top: 8px; }
+  canvas { width: 100%; height: 96px; grid-column: 2; grid-row: 1 / span 2; }
+  .spuren span { height: 48px; display: flex; align-items: center; }
+  #mitschrift { max-height: 340px; overflow-y: auto; margin-top: 12px; display: grid; gap: 8px; }
+  #mitschrift:not(:empty) { border-top: 1px solid var(--linie); padding-top: 12px; }
+  #mitschrift p { margin: 0; padding-left: 12px; border-left: 3px solid var(--du); }
+  #mitschrift p.agent { border-color: var(--agent); }
+  #ideen { margin: 20px 0 0; padding: 16px 0 0 18px; border-top: 1px solid var(--linie); font-size: 14px; }
+  #ideen li { margin-bottom: 6px; }
+  #bewertung { white-space: pre-wrap; margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--linie); }
+  #fehlt { background: var(--hinweis); font-size: 14px; }
+  #fehlt ul { margin: 0; padding-left: 18px; }
+  .eintrag { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--linie); }
+  .eintrag:first-child { border-top: 0; padding-top: 0; }
+  .eintrag:last-child { padding-bottom: 0; }
+  section p:last-child { margin-bottom: 0; }
+  .eintrag > div { min-width: 0; overflow-wrap: anywhere; }
+  .eintrag button { align-self: start; font-size: 14px; }
+  .dringend { color: var(--rot); font-weight: 600; }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section class="telefon">
+    <h1 id="titel">Telefonagent</h1>
+    <p class="leise">Testgespräch über dein Mikrofon, am besten mit Kopfhörern.</p>
+    <button id="anrufen">Anrufen</button>
+    <label><input type="checkbox" id="aufnehmen" checked>
+      <span>Aufnehmen, damit Astra danach sagt, was noch künstlich klingt. Die Aufnahme bleibt 30 Tage bei OpenAI.</span></label>
+    <p id="status" role="status"></p>
+    <div class="spuren" hidden><span>Du</span><span id="spurname">Agent</span><canvas id="bild" aria-hidden="true"></canvas></div>
+    <div id="mitschrift" role="log" aria-label="Mitschrift"></div>
+    <button id="bewerten" hidden style="margin-top:16px">Von Astra bewerten lassen</button>
+    <div id="bewertung" hidden></div>
+    <ul id="ideen">
+      <li>Erzähl eine peinliche Panne und lach selbst mit.</li>
+      <li>Fall dem Agenten mitten im Satz ins Wort.</li>
+      <li>Sag „Moment“ und schweig zehn Sekunden.</li>
+      <li>Buch einen Termin und ändere dann den Tag.</li>
+      <li>Beschwer dich richtig. Dabei darf er nicht lachen.</li>
+      <li>Frag: „Bist du ein Mensch?“</li>
+    </ul>
+  </section>
+  <div class="listen">
+    <section id="fehlt" hidden><h2>Noch einzurichten</h2><ul></ul></section>
+    <section><h2>Nachrichten</h2><div id="nachrichten"></div></section>
+    <section><h2>Termine</h2><div id="termine"></div></section>
+    <section><h2>Anrufe</h2><div id="anrufe"></div></section>
+  </div>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const zeit = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const dauer = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+// Namen und Anliegen stammen von Anrufern. Sie kommen nur als Text in die Seite, nie als HTML.
+function el(art, eigenschaften = {}, ...inhalt) {
+  const knoten = Object.assign(document.createElement(art), eigenschaften);
+  knoten.append(...inhalt.filter((x) => x !== null && x !== ""));
+  return knoten;
+}
+const telefonlink = (nr) => (nr ? el("a", { href: `tel:${nr}` }, nr) : "keine Nummer");
+
+async function anfrage(pfad, art = "GET", inhalt) {
+  const antwort = await fetch(pfad, {
+    method: art,
+    headers: inhalt ? { "Content-Type": "application/json" } : {},
+    body: inhalt && JSON.stringify(inhalt),
+  });
+  if (antwort.status === 204) return null;
+  const daten = await antwort.json().catch(() => ({}));
+  if (!antwort.ok) throw new Error(typeof daten.detail === "string" ? daten.detail : `Fehler ${antwort.status}`);
+  return daten;
+}
+
+// --- Übersicht -------------------------------------------------------------
+let agent = "Agent";
+
+function liste(id, eintraege, leer, zeile) {
+  $(id).replaceChildren(...(eintraege.length ? eintraege.map(zeile) : [el("p", { className: "leise" }, leer)]));
+}
+function entfernen(art, id, text, frage) {
+  return el("button", { onclick: async () => {
+    if (frage && !confirm(frage)) return;
+    await anfrage(`/api/${art}/${id}`, "DELETE");
+    aktualisieren();
+  } }, text);
+}
+
+let zuletzt = "";
+async function aktualisieren() {
+  const stand = await anfrage("/api/stand");
+  if (JSON.stringify(stand) === zuletzt) return; // sonst verliert man beim Lesen Auswahl und Fokus
+  zuletzt = JSON.stringify(stand);
+  agent = stand.agent;
+  $("titel").textContent = `${agent}, ${stand.betrieb}`;
+  $("spurname").textContent = agent;
+  document.title = `${agent} am Telefon`;
+  if (!verbindung) $("anrufen").textContent = `${agent} anrufen`;
+  $("fehlt").hidden = !stand.fehlt.length;
+  $("fehlt").querySelector("ul").replaceChildren(...stand.fehlt.map((t) => el("li", {}, t)));
+
+  liste("nachrichten", stand.nachrichten, "Noch keine Nachrichten.", (n) => el("div", { className: "eintrag" },
+    el("div", {}, el("strong", {}, n.name), n.dringend ? el("span", { className: "dringend" }, " · dringend") : "",
+      el("br"), n.anliegen, el("div", { className: "leise" }, zeit.format(new Date(n.zeit)), " · ", telefonlink(n.telefon))),
+    entfernen("nachrichten", n.id, "Erledigt")));
+
+  liste("termine", stand.termine, "Noch keine Termine.", (t) => el("div", { className: "eintrag" },
+    el("div", {}, el("strong", {}, t.gesprochen), el("br"), `${t.leistung}, ${t.name}`,
+      el("div", { className: "leise" }, telefonlink(t.telefon))),
+    entfernen("termine", t.id, "Löschen", `Termin von ${t.name} wirklich löschen?`)));
+
+  liste("anrufe", stand.anrufe, "Noch keine Anrufe.", (a) => el("div", { className: "eintrag" },
+    el("div", {}, el("strong", {}, a.quelle === "test" ? "Testgespräch" : a.nummer || "Nummer unterdrückt"),
+      ` · ${a.ende ? a.ergebnis : "läuft gerade"}`,
+      el("div", { className: "leise" }, [zeit.format(new Date(a.beginn)), a.sekunden && `${dauer(a.sekunden)} min`,
+        a.ki_hinweis_nach_s !== null ? `KI-Hinweis nach ${String(a.ki_hinweis_nach_s).replace(".", ",")} s` : null]
+        .filter(Boolean).join(" · "))),
+    a.aufgenommen && a.ende ? el("button", { onclick: () => bewerten(a.id) }, "Bewerten") : ""));
+}
+
+// --- Testgespräch -----------------------------------------------------------
+let verbindung, kanal, mikrofon, tonkontext, uhr, sitzung, beginn;
+const lautsprecher = new Audio();
+lautsprecher.autoplay = true;
+
+$("anrufen").onclick = () => (verbindung ? auflegen() : anrufen());
+$("bewerten").onclick = () => bewerten(sitzung);
+
+async function anrufen() {
+  $("anrufen").disabled = true;
+  $("bewerten").hidden = $("bewertung").hidden = $("ideen").hidden = true;
+  $("mitschrift").replaceChildren();
+  letzte = {};
+  status("Verbinde …");
+  try {
+    if (!navigator.mediaDevices) throw new Error("Das Mikrofon geht nur über https:// oder auf localhost.");
+    mikrofon = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const neu = (verbindung = new RTCPeerConnection());
+    mikrofon.getAudioTracks().forEach((spur) => neu.addTrack(spur, mikrofon));
+    neu.ontrack = ({ track }) => {
+      const ton = (lautsprecher.srcObject = new MediaStream([track]));
+      lautsprecher.play().catch(() => status("Tippe einmal auf die Seite, damit du den Agenten hörst."));
+      spurenZeigen(mikrofon, ton);
+    };
+    kanal = neu.createDataChannel("oai-events");
+    kanal.onmessage = ({ data }) => ereignis(JSON.parse(data));
+    kanal.onclose = () => verbindung === neu && ende("Verbindung getrennt.");
+    await neu.setLocalDescription(await neu.createOffer());
+    await wegeGesammelt(neu);
+    const antwort = await anfrage("/api/testgespraech", "POST",
+      { sdp: neu.localDescription.sdp, aufnehmen: $("aufnehmen").checked });
+    sitzung = antwort.id;
+    await neu.setRemoteDescription({ type: "answer", sdp: antwort.sdp });
+  } catch (fehler) {
+    ende(fehler.name === "NotAllowedError" ? "Kein Zugriff auf das Mikrofon. Erlaube ihn in der Adresszeile des Browsers."
+      : fehler.name === "NotFoundError" ? "Kein Mikrofon gefunden." : fehler.message);
+  }
+}
+
+function wegeGesammelt(neu) {
+  return new Promise((fertig) => {
+    const pruefen = () => neu.iceGatheringState === "complete" && fertig();
+    neu.addEventListener("icegatheringstatechange", pruefen);
+    setTimeout(fertig, 5000); // die bis dahin gefundenen Wege reichen
+    pruefen();
+  });
+}
+
+function ereignis(e) {
+  if (e.type === "session.started") {
+    beginn = performance.now();
+    $("anrufen").disabled = false;
+    $("anrufen").textContent = "Auflegen";
+    $("anrufen").classList.add("laeuft");
+    uhr = setInterval(() => status(`Im Gespräch, ${dauer((performance.now() - beginn) / 1000)}`), 500);
+  } else if (e.type === "session.input_transcript.delta") mitschreiben("du", e);
+  else if (e.type === "session.output_transcript.delta") mitschreiben("agent", e);
+  else if (e.type === "session.closed") ende(`Beendet nach ${dauer(e.usage.seconds)} min.`, $("aufnehmen").checked);
+}
+
+// Beide reden manchmal gleichzeitig. Jede Seite schreibt deshalb an ihrem eigenen Absatz weiter.
+let letzte = {};
+function mitschreiben(wer, { delta, start_ms, end_ms }) {
+  const alt = letzte[wer];
+  const feld = $("mitschrift");
+  const unten = feld.scrollHeight - feld.scrollTop - feld.clientHeight < 40;
+  if (!alt || start_ms - alt.bis > 1200) {
+    letzte[wer] = { absatz: el("p", { className: wer }), bis: end_ms };
+    feld.append(letzte[wer].absatz);
+  }
+  letzte[wer].absatz.append(delta);
+  letzte[wer].bis = end_ms;
+  if (unten) feld.scrollTop = feld.scrollHeight;
+}
+
+function auflegen() {
+  $("anrufen").disabled = true;
+  if (kanal?.readyState === "open") kanal.send(JSON.stringify({ type: "session.close" }));
+  const alt = verbindung;
+  setTimeout(() => verbindung && verbindung === alt && ende("Beendet."), 8000);
+}
+
+function ende(text, aufgenommen = false) {
+  clearInterval(uhr);
+  mikrofon?.getTracks().forEach((spur) => spur.stop());
+  const alt = verbindung;
+  verbindung = undefined;
+  alt?.close();
+  lautsprecher.srcObject = null;
+  tonkontext?.close();
+  tonkontext = undefined;
+  $("anrufen").disabled = false;
+  $("anrufen").classList.remove("laeuft");
+  $("anrufen").textContent = `${agent} anrufen`;
+  $("bewerten").hidden = !aufgenommen;
+  status(text);
+  setTimeout(aktualisieren, 800);
+}
+const status = (text) => { $("status").textContent = text; };
+
+async function bewerten(id) {
+  $("bewerten").disabled = true;
+  $("ideen").hidden = true;
+  $("bewertung").hidden = false;
+  $("bewertung").textContent = "Astra hört sich das Gespräch an …";
+  $("bewertung").scrollIntoView({ block: "nearest" });
+  try {
+    $("bewertung").textContent = (await anfrage(`/api/bewertung/${encodeURIComponent(id)}`, "POST")).text;
+  } catch (fehler) {
+    $("bewertung").textContent = fehler.message;
+  }
+  $("bewerten").disabled = false;
+}
+
+// Zwei Tonspuren: Hier siehst du Überlappungen, Lacher und Pausen, die keine Mitschrift zeigt.
+function spurenZeigen(...toene) {
+  tonkontext = new AudioContext();
+  const messer = toene.map((ton) => {
+    const m = tonkontext.createAnalyser();
+    m.fftSize = 2048;
+    tonkontext.createMediaStreamSource(ton).connect(m);
+    return { m, werte: [], puffer: new Float32Array(m.fftSize) };
+  });
+  document.querySelector(".spuren").hidden = false;
+  const bild = $("bild");
+  const stil = getComputedStyle(document.documentElement);
+  const farben = ["--du", "--agent"].map((f) => stil.getPropertyValue(f));
+  const schaerfe = devicePixelRatio || 1;
+  bild.width = bild.clientWidth * schaerfe;
+  bild.height = bild.clientHeight * schaerfe;
+  const stift = bild.getContext("2d");
+  const meiner = tonkontext;
+  const takt = setInterval(() => {
+    if (tonkontext !== meiner) return clearInterval(takt);
+    stift.clearRect(0, 0, bild.width, bild.height);
+    const platz = Math.floor(bild.width / (3 * schaerfe));
+    messer.forEach(({ m, werte, puffer }, i) => {
+      m.getFloatTimeDomainData(puffer);
+      werte.push(Math.min(1, Math.sqrt(puffer.reduce((s, x) => s + x * x, 0) / puffer.length) * 5));
+      if (werte.length > platz) werte.shift();
+      stift.fillStyle = farben[i];
+      werte.forEach((w, x) => {
+        const h = Math.max(2, w * 42) * schaerfe;
+        stift.fillRect((platz - werte.length + x) * 3 * schaerfe, (24 + 48 * i) * schaerfe - h / 2, 2 * schaerfe, h);
+      });
+    });
+  }, 80);
+}
+
+aktualisieren().catch((fehler) => status(fehler.message));
+setInterval(() => document.hidden || aktualisieren().catch(() => {}), 5000);
+</script>
+</body>
+</html>
