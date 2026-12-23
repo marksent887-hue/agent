@@ -1,0 +1,20 @@
+│   ├── kostenlos.py         Testgespräche über das Gratis‑Guthaben von Vercel
+│   ├── ton.js               Ton im Browser für diese Testgespräche
+├── tests/                   30 Tests mit nachgebautem OpenAI- und Vercel-Server
+<p>Du brauchst Python ab Version 3.11 und einen Schlüssel. Zum Ausprobieren reicht der kostenlose:</p>
+<table>
+<thead><tr><th>Weg</th><th>Kostenlos über Vercel</th><th>Mit OpenAI‑Guthaben</th></tr></thead>
+<tbody>
+<tr><td>Eintrag in <code>.env</code></td><td><code>AI_GATEWAY_API_KEY</code></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>Kosten</td><td>5 $ Gratis‑Guthaben im Monat, das sind höchstens 100 Minuten</td><td>Guthaben ab 5 $ kaufen, siehe <a href="#kosten">Kosten</a></td></tr>
+<tr><td>Stimme</td><td>GPT‑Live‑1.2, dieselbe wie am Telefon</td><td>GPT‑Live‑1.2</td></tr>
+<tr><td>Denken im Hintergrund</td><td>gpt‑oss‑120b, einfacher als Astra und nur mit Mitschrift statt Originalton</td><td>GPT‑6.3 Astra</td></tr>
+<tr><td>Geht nicht</td><td>Telefon, eigene Stimme, Bewertung durch Astra</td><td></td></tr>
+</tbody>
+</table>
+<p>Den kostenlosen Schlüssel legst du bei <a href="https://vercel.com/ai-gateway">Vercel</a> an: Konto erstellen, „AI Gateway“ öffnen, dann „API Keys“. Kauf dort kein Guthaben, sonst endet das monatliche Gratis‑Guthaben. Solange <code>AI_GATEWAY_API_KEY</code> ausgefüllt ist, laufen Testgespräche immer über Vercel. Willst du Astra hören, leer den Eintrag und starte den Server neu.</p>
+<p>Öffne ein Terminal im Ordner <code>ki-telefonagent</code>.</p>
+<p>In <code>.env</code> trägst du deinen Schlüssel und ein selbst gewähltes <code>SEITEN_PASSWORT</code> mit mindestens 10 Zeichen ein. Öffne dann <a href="http://localhost:8000">http://localhost:8000</a>, melde dich mit beliebigem Benutzernamen und deinem Passwort an und klick auf „Juni anrufen“.</p>
+  <li>30 automatische Tests spielen ganze Gespräche gegen nachgebaute Server von OpenAI und Vercel: Buchung, doppelt gemeldeter Anruf, besetzt, verbinden, auflegen, Stille, fehlender KI‑Hinweis, Neustart mitten im Gespräch, Verbindungsabbruch, ausgefallenes Werkzeug, Passwortschutz.</li>
+  <li>Der kostenlose Weg lief in Chromium mit Ton in beide Richtungen, ebenfalls gegen den Nachbau. Mit einem echten Vercel‑Schlüssel ist er noch nicht erprobt, und wie gut gpt‑oss‑120b die Aufträge versteht, zeigt erst dein Test.</li>
+  <li>Kostenlos testen: <a href="https://vercel.com/docs/ai-gateway/modalities/realtime/gpt-live">GPT‑Live bei Vercel</a>, <a href="https://vercel.com/docs/ai-gateway/pricing">Gratis‑Guthaben</a>, <a href="https://vercel.com/ai-gateway/models?freeTier=true">enthaltene Modelle</a></li>
