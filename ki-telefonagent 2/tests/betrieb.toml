@@ -1,0 +1,77 @@
+# Fester Beispielbetrieb für die Tests, unabhängig von deiner betrieb.toml.
+
+[agent]
+name = "Juni"
+# Deutsche Stimmen: "juni" und "nuri" (weiblich), "flitz" (männlich).
+# Eigene Stimme: python -m scripts.stimme_erstellen, danach hier die ID eintragen ("voice_...").
+stimme = "juni"
+# Muss sagen, dass eine KI spricht (Art. 50 KI-Verordnung). Sonst startet der Server nicht.
+begruessung = "Salon Lindenhof, guten Tag! Hier ist Juni, die KI-Assistentin. Was kann ich für Sie tun?"
+# Wie schnell der Agent in eine Pause hineinredet: "low" = lässt lange ausreden, "medium", "high".
+tempo = "medium"
+
+[betrieb]
+name = "Salon Lindenhof"
+beschreibung = "Friseursalon für Damen, Herren und Kinder"
+adresse = "Lindenstraße 4, 12345 Musterstadt"
+zeitzone = "Europe/Berlin"
+# Nummer eines Menschen, zu dem verbunden wird, z. B. "+4915112345678". Leer = Agent notiert einen Rückruf.
+weiterleitung = ""
+
+[oeffnungszeiten]
+montag = []
+dienstag = ["09:00-18:00"]
+mittwoch = ["09:00-18:00"]
+donnerstag = ["09:00-20:00"]
+freitag = ["09:00-18:00"]
+samstag = ["09:00-14:00"]
+sonntag = []
+
+[termine]
+gleichzeitig = 2       # so viele Termine passen parallel (z. B. zwei Stühle)
+raster_minuten = 15
+vorlauf_stunden = 2    # frühestens so viele Stunden ab jetzt
+tage_im_voraus = 60
+geschlossen_am = ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01"]
+
+[[leistungen]]
+name = "Damenhaarschnitt"
+minuten = 60
+preis = "ab 52 Euro"
+
+[[leistungen]]
+name = "Herrenhaarschnitt"
+minuten = 30
+preis = "32 Euro"
+
+[[leistungen]]
+name = "Kinderhaarschnitt"
+minuten = 30
+preis = "22 Euro"
+
+[[leistungen]]
+name = "Färben mit Schnitt"
+minuten = 150
+preis = "ab 110 Euro"
+
+[[wissen]]
+frage = "Gibt es Parkplätze?"
+antwort = "Ja, vier kostenlose Plätze hinter dem Haus."
+
+[[wissen]]
+frage = "Wie kann man bezahlen?"
+antwort = "Bar, mit Karte oder mit dem Handy."
+
+[[wissen]]
+frage = "Bis wann kann man einen Termin absagen?"
+antwort = "Kostenlos bis 24 Stunden vorher."
+
+[technik]
+stimm_modell = "gpt-live-1.2"
+gehirn_modell = "gpt-6.3-astra"
+denktiefe = "low"            # low ist am Telefon richtig; medium und high verlängern die Pausen
+gehirn_hoert_mit = true      # Astra bekommt die letzten Sekunden Originalton, nicht nur den Text
+schnellspur = false          # true = Astra antwortet schneller, die Tokens kosten das Doppelte
+max_minuten = 15             # danach verabschiedet sich der Agent
+max_gleichzeitig = 5         # weitere Anrufer hören besetzt
+loeschen_nach_tagen = 90     # Anrufliste, Nachrichten und vergangene Termine
